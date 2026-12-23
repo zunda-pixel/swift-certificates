@@ -12,13 +12,20 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
 #if canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
 #endif
+#endif
+#if SwiftCrypto
 @preconcurrency import Crypto
+#else
+import _PureSwiftCrypto
+#endif
 
+#if SwiftCrypto
 @usableFromInline
 @available(macOS 10.15, iOS 13, watchOS 6, tvOS 13, macCatalyst 13, visionOS 1.0, *)
 enum Digest: Sendable {
@@ -63,3 +70,41 @@ extension Digest: Sequence {
         }
     }
 }
+#else
+@usableFromInline
+struct Digest: Sendable, Sequence {
+    @usableFromInline
+    var bytes: [UInt8]
+
+    @inlinable
+    init(bytes: [UInt8]) {
+        self.bytes = bytes
+    }
+
+    @inlinable
+    static func computeDigest<Bytes: DataProtocol>(
+        for bytes: Bytes,
+        using digestIdentifier: AlgorithmIdentifier
+    ) throws -> Digest {
+        let algorithm: DigestAlgorithm
+        switch digestIdentifier {
+        case .sha1, .sha1UsingNil:
+            algorithm = .insecureSHA1
+        case .sha256, .sha256UsingNil:
+            algorithm = .sha256
+        case .sha384, .sha384UsingNil:
+            algorithm = .sha384
+        case .sha512, .sha512UsingNil:
+            algorithm = .sha512
+        default:
+            throw CertificateError.unsupportedDigestAlgorithm(reason: "Unknown digest algorithm: \(digestIdentifier)")
+        }
+        return Digest(bytes: algorithm.hash(ArraySlice(bytes)))
+    }
+
+    @inlinable
+    func makeIterator() -> [UInt8].Iterator {
+        self.bytes.makeIterator()
+    }
+}
+#endif

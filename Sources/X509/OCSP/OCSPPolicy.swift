@@ -12,6 +12,8 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
+
 import SwiftASN1
 import Crypto
 #if canImport(FoundationEssentials)
@@ -740,3 +742,4 @@ private func withTimeout<Result: Sendable>(
         return (firstResult ?? secondResult)!
     }
 }
+#endif

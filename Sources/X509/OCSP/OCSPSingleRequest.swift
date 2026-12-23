@@ -12,6 +12,8 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
+
 import SwiftASN1
 
 /// ``OCSPSingleRequest`` is defined in ASN.1 as:
@@ -63,3 +65,4 @@ struct OCSPSingleRequest: DERImplicitlyTaggable, Hashable {
         }
     }
 }
+#endif

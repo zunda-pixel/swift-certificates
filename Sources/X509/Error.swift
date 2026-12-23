@@ -329,7 +329,23 @@ extension CertificateError {
         public static let failedToLoadSystemTrustStore = ErrorCode(.failedToLoadSystemTrustStore)
 
         public var description: String {
+            #if SwiftCrypto
             return String(describing: self.backingCode)
+            #else
+            // Embedded Swift has no reflection, so `String(describing:)` cannot print the case name.
+            switch self.backingCode {
+            case .unsupportedSignatureAlgorithm: return "unsupportedSignatureAlgorithm"
+            case .unsupportedPublicKeyAlgorithm: return "unsupportedPublicKeyAlgorithm"
+            case .invalidSignatureForCertificate: return "invalidSignatureForCertificate"
+            case .incorrectOIDForExtension: return "incorrectOIDForExtension"
+            case .unsupportedDigestAlgorithm: return "unsupportedDigestAlgorithm"
+            case .unsupportedPrivateKey: return "unsupportedPrivateKey"
+            case .incorrectOIDForAttribute: return "incorrectOIDForAttribute"
+            case .invalidCSRAttribute: return "invalidCSRAttribute"
+            case .duplicateOID: return "duplicateOID"
+            case .failedToLoadSystemTrustStore: return "failedToLoadSystemTrustStore"
+            }
+            #endif
         }
     }
 }

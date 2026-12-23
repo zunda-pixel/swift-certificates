@@ -12,6 +12,8 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
+
 #if canImport(Darwin)
 import Darwin
 #elseif os(Windows)
@@ -284,3 +286,4 @@ internal func debugOnly(_ body: () -> Void) {
         }()
     )
 }
+#endif

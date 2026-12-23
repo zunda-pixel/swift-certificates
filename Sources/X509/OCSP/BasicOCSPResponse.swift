@@ -12,6 +12,8 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
+
 import SwiftASN1
 
 /// Let's talk about OCSP.
@@ -191,3 +193,4 @@ enum ResponderID: DERParseable, DERSerializable, Hashable {
         }
     }
 }
+#endif

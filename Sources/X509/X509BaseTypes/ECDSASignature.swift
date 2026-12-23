@@ -11,13 +11,17 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 //===----------------------------------------------------------------------===//
+#if SwiftCrypto
 #if canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
 #endif
+#endif
 import SwiftASN1
+#if SwiftCrypto
 import Crypto
+#endif
 
 /// An ECDSA signature is laid out as follows:
 ///
@@ -75,6 +79,7 @@ struct ECDSASignature: DERImplicitlyTaggable, Hashable, Sendable {
         self = ECDSASignature(r: r, s: s)
     }
 
+    #if SwiftCrypto
     @inlinable
     @available(macOS 10.15, iOS 13, watchOS 6, tvOS 13, macCatalyst 13, visionOS 1.0, *)
     init(_ sig: P256.Signing.ECDSASignature) {
@@ -92,8 +97,10 @@ struct ECDSASignature: DERImplicitlyTaggable, Hashable, Sendable {
     init(_ sig: P521.Signing.ECDSASignature) {
         self = .init(rawSignatureBytes: sig.rawRepresentation)
     }
+    #endif
 }
 
+#if SwiftCrypto
 @available(macOS 10.15, iOS 13, watchOS 6, tvOS 13, macCatalyst 13, visionOS 1.0, *)
 extension P256.Signing.ECDSASignature {
     @inlinable
@@ -177,6 +184,7 @@ extension P521.Signing.ECDSASignature {
         }
     }
 }
+#endif
 
 extension ArraySlice where Element == UInt8 {
     /// Normalizes a sequence of bytes that represent an unsigned big endian raw integer into the

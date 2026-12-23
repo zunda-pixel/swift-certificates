@@ -236,11 +236,16 @@ extension PolicyBuilder {
 
     @inlinable
     public static func buildFinalResult(_ component: AnyPolicy) -> AnyPolicy {
+        #if SwiftCrypto
         func unwrapExistentialAndCache(policy: some VerifierPolicy) -> some VerifierPolicy {
             CachedVerifyingCriticalExtensions(wrapped: policy)
         }
         let cachedPolicy = unwrapExistentialAndCache(policy: component.policy)
         return AnyPolicy(cachedPolicy)
+        #else
+        // Embedded Swift cannot call a generic function on an existential. The cache only saves time.
+        return component
+        #endif
     }
 }
 

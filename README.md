@@ -46,6 +46,34 @@ dependencies: [
 
 For detailed usage and API documentation, check [the documentation](https://swiftpackageindex.com/apple/swift-certificates/documentation/x509).
 
+## Embedded Swift
+
+Without the default `SwiftCrypto` trait, `X509` builds for Embedded Swift, such as Wasm, and uses neither swift-crypto nor Foundation:
+
+```swift
+dependencies: [
+    .package(url: "https://github.com/apple/swift-certificates.git", .upToNextMajor(from: "1.0.0"), traits: [])
+]
+```
+
+This subset reads certificates and certificate signing requests, verifies chains with `Verifier` and verifies CMS signatures. It verifies ECDSA signatures of P-256, P-384 and P-521 keys and RSA PKCS#1 v1.5 signatures with its own code, which no one has audited.
+
+The subset leaves out:
+
+- Signing, private keys, and creating certificates and signing requests.
+- Signatures of Ed25519 and ML-DSA keys. It reads certificates that have them, and does not accept them.
+- PEM, OCSP, `ServerIdentityPolicy` and the trust roots of the system.
+- Name constraints on URIs. A chain that needs them fails.
+- A clock. Pass the time to `RFC5280Policy(fixedExpiryValidationTime:)` as a `GeneralizedTime`.
+
+Times are `GeneralizedTime` values instead of `Date` values, for example `Certificate.notValidAfterGeneralizedTime`. These properties exist with the trait too.
+
+`EmbeddedTests` holds a program that verifies valid, forged and changed input in Wasm:
+
+```bash
+swift build --package-path EmbeddedTests -c release --swift-sdk swift-6.4.4-RELEASE_wasm-embedded
+```
+
 ## Benchmarks
 
 Benchmarks for `swift-certificates` are in a separate Swift Package in the `Benchmarks` subfolder of this repository.

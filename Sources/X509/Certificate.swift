@@ -12,10 +12,12 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
 #if canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
+#endif
 #endif
 import SwiftASN1
 
@@ -97,6 +99,7 @@ public struct Certificate {
         self.tbsCertificate.publicKey
     }
 
+    #if SwiftCrypto
     /// The date before which this certificate is not valid.
     @inlinable
     public var notValidBefore: Date {
@@ -107,6 +110,19 @@ public struct Certificate {
     @inlinable
     public var notValidAfter: Date {
         Date(self.tbsCertificate.validity.notAfter)
+    }
+    #endif
+
+    /// The time before which this certificate is not valid, for code that does not use Foundation.
+    @inlinable
+    public var notValidBeforeGeneralizedTime: GeneralizedTime {
+        GeneralizedTime(self.tbsCertificate.validity.notBefore)
+    }
+
+    /// The time after which this certificate is not valid, for code that does not use Foundation.
+    @inlinable
+    public var notValidAfterGeneralizedTime: GeneralizedTime {
+        GeneralizedTime(self.tbsCertificate.validity.notAfter)
     }
 
     /// The ``DistinguishedName`` of the issuer of this certificate.
@@ -157,6 +173,7 @@ public struct Certificate {
     @usableFromInline
     internal let signatureAlgorithmBytes: ArraySlice<UInt8>
 
+    #if SwiftCrypto
     /// Construct a certificate from constituent parts, signed by an issuer key.
     ///
     /// This API can be used to construct a ``Certificate`` directly, without an intermediary
@@ -321,6 +338,7 @@ public struct Certificate {
             issuerPrivateKey: issuerPrivateKey
         )
     }
+    #endif
 
     @inlinable
     init(
@@ -362,6 +380,7 @@ extension Certificate: Sendable {}
 
 @available(macOS 10.15, iOS 13, watchOS 6, tvOS 13, macCatalyst 13, visionOS 1.0, *)
 extension Certificate: CustomStringConvertible {
+    #if SwiftCrypto
     public var description: String {
         """
         Certificate(\
@@ -377,6 +396,23 @@ extension Certificate: CustomStringConvertible {
         )
         """
     }
+    #else
+    public var description: String {
+        """
+        Certificate(\
+        version: \(String(reflecting: self.version)), \
+        serialNumber: \(String(reflecting: self.serialNumber)), \
+        issuer: \(String(reflecting: self.issuer)), \
+        subject: \(String(reflecting: self.subject)), \
+        notValidBefore: \(String(reflecting: self.notValidBeforeGeneralizedTime)), \
+        notValidAfter: \(String(reflecting: self.notValidAfterGeneralizedTime)), \
+        publicKey: \(String(reflecting: self.publicKey)), \
+        signature: \(String(reflecting: self.signature)), \
+        extensions: \(String(reflecting: self.extensions))\
+        )
+        """
+    }
+    #endif
 }
 
 @available(macOS 10.15, iOS 13, watchOS 6, tvOS 13, macCatalyst 13, visionOS 1.0, *)
@@ -429,13 +465,15 @@ extension DER.Serializer {
 
 }
 
+#if SwiftCrypto
 @available(macOS 10.15, iOS 13, watchOS 6, tvOS 13, macCatalyst 13, visionOS 1.0, *)
 extension Certificate: PEMRepresentable {
     @inlinable
     public static var defaultPEMDiscriminator: String { "CERTIFICATE" }
 }
+#endif
 
-#if canImport(Security)
+#if canImport(Security) && SwiftCrypto
 import Security
 
 @available(macOS 10.15, iOS 13, watchOS 6, tvOS 13, macCatalyst 13, visionOS 1.0, *)

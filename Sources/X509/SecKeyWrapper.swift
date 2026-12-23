@@ -12,6 +12,8 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
+
 #if canImport(Security)
 import SwiftASN1
 #if canImport(FoundationEssentials)
@@ -332,4 +334,5 @@ extension Certificate.PrivateKey {
         }
     }
 }
+#endif
 #endif

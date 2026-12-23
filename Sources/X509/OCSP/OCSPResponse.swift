@@ -12,6 +12,8 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
+
 import SwiftASN1
 
 /// An OCSPResponse is defined as:
@@ -116,3 +118,4 @@ extension OCSPResponseStatus {
         }
     }
 }
+#endif

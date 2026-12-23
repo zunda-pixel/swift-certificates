@@ -12,6 +12,8 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
+
 import SwiftASN1
 
 /// An OCSPSingleResponse is defined as:
@@ -99,3 +101,4 @@ struct OCSPSingleResponse: DERImplicitlyTaggable, Hashable {
         }
     }
 }
+#endif

@@ -12,6 +12,8 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
+
 #if canImport(FoundationEssentials)
 import FoundationEssentials
 import Dispatch
@@ -106,3 +108,4 @@ extension DispatchQueue {
         return Future(promise)
     }
 }
+#endif

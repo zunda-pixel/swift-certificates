@@ -12,6 +12,8 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
+
 struct OCSPVersion {
     var rawValue: Int
 
@@ -42,3 +44,4 @@ extension OCSPVersion: CustomStringConvertible {
         }
     }
 }
+#endif

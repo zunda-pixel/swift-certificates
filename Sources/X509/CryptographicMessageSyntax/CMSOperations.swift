@@ -11,17 +11,29 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 //===----------------------------------------------------------------------===//
+#if SwiftCrypto
 #if canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
 #endif
+#endif
 import SwiftASN1
+#if SwiftCrypto
 import Crypto
+#endif
 
 /// A namespace for Cryptographic Message Syntax (CMS) operations.
 @available(macOS 10.15, iOS 13, watchOS 6, tvOS 13, macCatalyst 13, visionOS 1.0, *)
 public enum CMS: Sendable {
+    /// The bytes that the shared implementation hashes, without copying them.
+    #if SwiftCrypto
+    @_spi(CMS) public typealias _CMSBytes = DataProtocol
+    #else
+    @_spi(CMS) public typealias _CMSBytes = Collection<UInt8>
+    #endif
+
+    #if SwiftCrypto
     @_spi(CMS)
     @inlinable
     public static func sign<Bytes: DataProtocol>(
@@ -211,11 +223,55 @@ public enum CMS: Sendable {
         )
         return try CMSContentInfo(signedData)
     }
+    #endif
 
+    #if SwiftCrypto
     @_spi(CMS)
     @inlinable
     public static func isValidAttachedSignature<SignatureBytes: DataProtocol>(
         signatureBytes: SignatureBytes,
+        additionalIntermediateCertificates: [Certificate] = [],
+        trustRoots: CertificateStore,
+        diagnosticCallback: ((VerificationDiagnostic) -> Void)? = nil,
+        microsoftCompatible: Bool = false,
+        @PolicyBuilder policy: () throws -> some VerifierPolicy
+    ) async rethrows -> SignatureVerificationResult {
+        try await self._isValidAttachedSignature(
+            signatureBytes: ArraySlice(signatureBytes),
+            additionalIntermediateCertificates: additionalIntermediateCertificates,
+            trustRoots: trustRoots,
+            diagnosticCallback: diagnosticCallback,
+            microsoftCompatible: microsoftCompatible,
+            policy: policy
+        )
+    }
+    #else
+    @_spi(CMS)
+    @inlinable
+    public static func isValidAttachedSignature<SignatureBytes: Collection<UInt8>>(
+        signatureBytes: SignatureBytes,
+        additionalIntermediateCertificates: [Certificate] = [],
+        trustRoots: CertificateStore,
+        diagnosticCallback: ((VerificationDiagnostic) -> Void)? = nil,
+        microsoftCompatible: Bool = false,
+        @PolicyBuilder policy: () throws -> some VerifierPolicy
+    ) async rethrows -> SignatureVerificationResult {
+        try await self._isValidAttachedSignature(
+            signatureBytes: ArraySlice(signatureBytes),
+            additionalIntermediateCertificates: additionalIntermediateCertificates,
+            trustRoots: trustRoots,
+            diagnosticCallback: diagnosticCallback,
+            microsoftCompatible: microsoftCompatible,
+            policy: policy
+        )
+    }
+    #endif
+
+    // Public only because inlinable code that uses declarations with `@_spi` has to be public itself.
+    @_spi(CMS)
+    @inlinable
+    public static func _isValidAttachedSignature(
+        signatureBytes: ArraySlice<UInt8>,
         additionalIntermediateCertificates: [Certificate] = [],
         trustRoots: CertificateStore,
         diagnosticCallback: ((VerificationDiagnostic) -> Void)? = nil,
@@ -229,7 +285,7 @@ public enum CMS: Sendable {
                 return .failure(.init(invalidCMSBlockReason: "No attached content"))
             }
 
-            return try await isValidSignature(
+            return try await _isValidSignature(
                 dataBytes: attachedData.bytes,
                 signatureBytes: signatureBytes,
                 additionalIntermediateCertificates: additionalIntermediateCertificates,
@@ -240,18 +296,66 @@ public enum CMS: Sendable {
                 policy: policy
             )
         } catch {
-            return .failure(.invalidCMSBlock(.init(reason: String(describing: error))))
+            return .failure(.invalidCMSBlock(.init(reason: String(describingError: error))))
         }
     }
 
+    #if SwiftCrypto
     @_spi(CMS)
     @inlinable
-    public static func isValidSignature<
-        DataBytes: DataProtocol,
-        SignatureBytes: DataProtocol
-    >(
+    public static func isValidSignature<DataBytes: DataProtocol, SignatureBytes: DataProtocol>(
         dataBytes: DataBytes,
         signatureBytes: SignatureBytes,
+        additionalIntermediateCertificates: [Certificate] = [],
+        trustRoots: CertificateStore,
+        diagnosticCallback: ((VerificationDiagnostic) -> Void)? = nil,
+        microsoftCompatible: Bool = false,
+        allowAttachedContent: Bool = false,
+        @PolicyBuilder policy: () throws -> some VerifierPolicy
+    ) async rethrows -> SignatureVerificationResult {
+        try await self._isValidSignature(
+            dataBytes: dataBytes,
+            signatureBytes: ArraySlice(signatureBytes),
+            additionalIntermediateCertificates: additionalIntermediateCertificates,
+            trustRoots: trustRoots,
+            diagnosticCallback: diagnosticCallback,
+            microsoftCompatible: microsoftCompatible,
+            allowAttachedContent: allowAttachedContent,
+            policy: policy
+        )
+    }
+    #else
+    @_spi(CMS)
+    @inlinable
+    public static func isValidSignature<DataBytes: Collection<UInt8>, SignatureBytes: Collection<UInt8>>(
+        dataBytes: DataBytes,
+        signatureBytes: SignatureBytes,
+        additionalIntermediateCertificates: [Certificate] = [],
+        trustRoots: CertificateStore,
+        diagnosticCallback: ((VerificationDiagnostic) -> Void)? = nil,
+        microsoftCompatible: Bool = false,
+        allowAttachedContent: Bool = false,
+        @PolicyBuilder policy: () throws -> some VerifierPolicy
+    ) async rethrows -> SignatureVerificationResult {
+        try await self._isValidSignature(
+            dataBytes: dataBytes,
+            signatureBytes: ArraySlice(signatureBytes),
+            additionalIntermediateCertificates: additionalIntermediateCertificates,
+            trustRoots: trustRoots,
+            diagnosticCallback: diagnosticCallback,
+            microsoftCompatible: microsoftCompatible,
+            allowAttachedContent: allowAttachedContent,
+            policy: policy
+        )
+    }
+    #endif
+
+    // Public only because inlinable code that uses declarations with `@_spi` has to be public itself.
+    @_spi(CMS)
+    @inlinable
+    public static func _isValidSignature<DataBytes: _CMSBytes>(
+        dataBytes: DataBytes,
+        signatureBytes: ArraySlice<UInt8>,
         additionalIntermediateCertificates: [Certificate] = [],
         trustRoots: CertificateStore,
         diagnosticCallback: ((VerificationDiagnostic) -> Void)? = nil,
@@ -418,7 +522,7 @@ public enum CMS: Sendable {
             }
 
         } catch {
-            return .failure(.invalidCMSBlock(.init(reason: String(describing: error))))
+            return .failure(.invalidCMSBlock(.init(reason: String(describingError: error))))
         }
 
         // Ok, the signature was signed by the private key associated with this cert. Now we need to validate the certificate.

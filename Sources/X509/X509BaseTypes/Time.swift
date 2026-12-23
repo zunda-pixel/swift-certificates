@@ -12,10 +12,12 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
 #if canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
+#endif
 #endif
 import SwiftASN1
 
@@ -49,6 +51,7 @@ enum Time: DERParseable, DERSerializable, Hashable, Sendable {
         }
     }
 
+    #if SwiftCrypto
     @inlinable
     static func makeTime(from date: Date) throws -> Time {
         let components = date.utcDate
@@ -62,8 +65,10 @@ enum Time: DERParseable, DERSerializable, Hashable, Sendable {
         let utcTime = try UTCTime(components)
         return .utcTime(utcTime)
     }
+    #endif
 }
 
+#if SwiftCrypto
 extension Date {
     @inlinable
     init(fromUTCDate date: (year: Int, month: Int, day: Int, hours: Int, minutes: Int, seconds: Int)) {
@@ -107,6 +112,7 @@ extension Date {
         )
     }
 }
+#endif
 
 extension GeneralizedTime {
     @inlinable
@@ -141,11 +147,13 @@ extension GeneralizedTime {
         )
     }
 
+    #if SwiftCrypto
     @inlinable
     init(_ date: Date) {
         // This cannot throw: any valid Date can be represented.
         try! self.init(date.utcDate)
     }
+    #endif
 }
 
 extension UTCTime {

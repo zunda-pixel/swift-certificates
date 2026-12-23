@@ -12,6 +12,8 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
+
 #if canImport(FoundationEssentials)
 import FoundationEssentials
 #else
@@ -75,3 +77,4 @@ extension CustomPrivateKey {
     }
 
 }
+#endif

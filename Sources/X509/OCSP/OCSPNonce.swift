@@ -12,6 +12,8 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
+
 import SwiftASN1
 
 /// ``OCSPNonce`` is defined in ASN.1 as:
@@ -92,3 +94,4 @@ extension Certificate.Extensions {
         }
     }
 }
+#endif

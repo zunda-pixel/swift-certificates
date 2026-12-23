@@ -12,6 +12,8 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
+
 import SwiftASN1
 
 /// A CertID is defined as:
@@ -168,3 +170,4 @@ extension CRLReason: CustomStringConvertible {
         }
     }
 }
+#endif

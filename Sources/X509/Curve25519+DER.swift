@@ -12,6 +12,8 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
+
 #if canImport(FoundationEssentials)
 import FoundationEssentials
 #else
@@ -50,3 +52,4 @@ extension Curve25519.Signing.PrivateKey {
         return PEMDocument(type: "PRIVATE KEY", derBytes: self.derRepresentation)
     }
 }
+#endif

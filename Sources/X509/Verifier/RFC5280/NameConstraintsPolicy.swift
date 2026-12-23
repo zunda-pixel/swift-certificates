@@ -11,10 +11,12 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 //===----------------------------------------------------------------------===//
+#if SwiftCrypto
 #if canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
+#endif
 #endif
 import SwiftASN1
 
@@ -95,7 +97,9 @@ struct NameConstraintsPolicy: VerifierPolicy, Sendable {
             do {
                 names = try cert.names
             } catch {
-                return .failsToMeetPolicy(reason: "RFC5280Policy: Unable to decode SAN field of \(cert): \(error)")
+                return .failsToMeetPolicy(
+                    reason: "RFC5280Policy: Unable to decode SAN field of \(cert): \(String(describingError: error))"
+                )
             }
 
             for name in names {

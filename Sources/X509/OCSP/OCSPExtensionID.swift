@@ -12,9 +12,12 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
+
 import SwiftASN1
 
 extension ASN1ObjectIdentifier {
     /// OIDs that identify known OCSP extensions,
     enum OCSPExtensionID {}
 }
+#endif

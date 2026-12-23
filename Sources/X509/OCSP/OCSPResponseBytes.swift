@@ -12,6 +12,8 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
+
 import SwiftASN1
 
 /// An OCSPResponseBytes is defined as:
@@ -75,3 +77,4 @@ extension OCSPResponseBytes {
         self.response = ASN1OctetString(contentBytes: try DER.Serializer.serialized(element: original)[...])
     }
 }
+#endif

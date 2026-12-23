@@ -12,6 +12,8 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
+
 import SwiftASN1
 
 /// A CertID is defined as:
@@ -93,3 +95,4 @@ struct OCSPCertID: DERImplicitlyTaggable, Hashable {
         }
     }
 }
+#endif

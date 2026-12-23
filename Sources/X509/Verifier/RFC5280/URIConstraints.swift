@@ -12,12 +12,15 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
 #if canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
 #endif
-#if os(Windows)
+#endif
+#if !SwiftCrypto
+#elseif os(Windows)
 import WinSDK
 #elseif canImport(Glibc)
 import Glibc
@@ -53,6 +56,7 @@ extension NameConstraintsPolicy {
     ///    the application MUST reject the certificate.
     @inlinable
     static func uriNameMatchesConstraint(uriName: String, constraint: String) -> NameConstraintValidationResult {
+        #if SwiftCrypto
         // If we can't parse the URL, we can't evaluate the constraint.
         // If there is no authority component then the last rule above applies.
         guard let parsed = URL(string: uriName), let host = parsed.host else {
@@ -68,9 +72,15 @@ extension NameConstraintsPolicy {
 
         // From this point, we can do regular domain matching.
         return Self.dnsNameMatchesConstraint(dnsName: host.utf8, constraint: constraint.utf8)
+        #else
+        // Finding the host takes the URL parser of Foundation. `.cannotProcess` rejects the certificate
+        // for both permitted and excluded subtrees.
+        return .cannotProcess(reason: "URI name constraints cannot be evaluated without Foundation: \(uriName)")
+        #endif
     }
 }
 
+#if SwiftCrypto
 extension String {
     @inlinable
     var isIPAddress: Bool {
@@ -90,3 +100,4 @@ extension String {
         #endif
     }
 }
+#endif

@@ -60,7 +60,12 @@ struct AnyCustomCertificateStore: CustomCertificateStore {
 
     @inlinable
     mutating func append(contentsOf certificates: some Sequence<Certificate>) {
+        #if SwiftCrypto
         value.append(contentsOf: certificates)
+        #else
+        // Embedded Swift cannot call a generic method on an existential.
+        value.append(certificates: Array(certificates))
+        #endif
     }
 }
 
@@ -84,6 +89,10 @@ extension AnyCustomCertificateStore {
     @usableFromInline
     protocol DynCustomCertificateStore: CustomCertificateStore {
         func isEqual(_ rhs: any DynCustomCertificateStore, recurse: Bool) -> Bool
+
+        #if !SwiftCrypto
+        mutating func append(certificates: [Certificate])
+        #endif
     }
 }
 
@@ -110,6 +119,12 @@ extension AnyCustomCertificateStore {
         mutating func append(contentsOf certificates: some Sequence<Certificate>) {
             value.append(contentsOf: certificates)
         }
+
+        #if !SwiftCrypto
+        mutating func append(certificates: [Certificate]) {
+            value.append(contentsOf: certificates)
+        }
+        #endif
 
         func isEqual(_ rhs: any DynCustomCertificateStore, recurse: Bool) -> Bool {
             guard let rhs = rhs as? Self else {

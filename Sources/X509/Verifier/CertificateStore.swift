@@ -88,7 +88,7 @@ extension CertificateStore {
         @inlinable
         public init(_ certificates: some Sequence<Certificate>) {
             self.systemTrustStore = false
-            self.additionalTrustRoots = Dictionary(grouping: certificates, by: \.subject)
+            self.additionalTrustRoots = Dictionary(grouping: certificates, by: { $0.subject })
         }
 
         @inlinable
@@ -166,6 +166,7 @@ extension CertificateStore {
         var additionalTrustRoots: [DistinguishedName: [Certificate]]
 
         init(_ store: ConcreteBacking, diagnosticsCallback: ((VerificationDiagnostic) -> Void)?) async {
+            #if SwiftCrypto
             if store.systemTrustStore {
                 do {
                     systemTrustRoots = try await CertificateStore.cachedSystemTrustRootsFuture.value
@@ -176,6 +177,10 @@ extension CertificateStore {
             } else {
                 systemTrustRoots = [:]
             }
+            #else
+            // The system trust store cannot be loaded without Foundation, and nothing asks for it.
+            systemTrustRoots = [:]
+            #endif
 
             additionalTrustRoots = store.additionalTrustRoots
         }

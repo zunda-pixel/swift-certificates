@@ -12,6 +12,8 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
+
 //===----------------------------------------------------------------------===//
 //
 // This source file is part of the SwiftASN1 open source project
@@ -92,3 +94,4 @@ struct PKCS8PrivateKey: DERImplicitlyTaggable, Sendable {
         }
     }
 }
+#endif

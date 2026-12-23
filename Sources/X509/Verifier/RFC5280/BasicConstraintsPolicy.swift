@@ -11,10 +11,12 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 //===----------------------------------------------------------------------===//
+#if SwiftCrypto
 #if canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
+#endif
 #endif
 import SwiftASN1
 
@@ -62,7 +64,8 @@ struct BasicConstraintsPolicy: VerifierPolicy, Sendable {
                 }
             } catch {
                 return .failsToMeetPolicy(
-                    reason: "RFC5280Policy: Error processing basic constraints for \(leaf): \(error)"
+                    reason:
+                        "RFC5280Policy: Error processing basic constraints for \(leaf): \(String(describingError: error))"
                 )
             }
         }
@@ -96,7 +99,8 @@ struct BasicConstraintsPolicy: VerifierPolicy, Sendable {
                 }
             } catch {
                 return .failsToMeetPolicy(
-                    reason: "RFC5280Policy: Error processing basic constraints for \(cert): \(error)"
+                    reason:
+                        "RFC5280Policy: Error processing basic constraints for \(cert): \(String(describingError: error))"
                 )
             }
 
