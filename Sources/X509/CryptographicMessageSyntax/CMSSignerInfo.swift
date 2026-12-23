@@ -12,10 +12,12 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
 #if canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
+#endif
 #endif
 import SwiftASN1
 
@@ -254,6 +256,7 @@ extension Array where Element == CMSAttribute {
 }
 
 extension Array where Element == CMSAttribute {
+    #if SwiftCrypto
     @inlinable
     var signingTime: Date? {
         get throws {
@@ -267,6 +270,21 @@ extension Array where Element == CMSAttribute {
             return nil
         }
     }
+    #else
+    @inlinable
+    var signingGeneralizedTime: GeneralizedTime? {
+        get throws {
+            if let attr = self[.signingTime] {
+                guard attr.attrValues.count == 1 else {
+                    throw ASN1Error.invalidASN1Object(reason: "Signing time attribute must have a single value")
+                }
+                let time = try Time(asn1Any: attr.attrValues[0])
+                return GeneralizedTime(time)
+            }
+            return nil
+        }
+    }
+    #endif
 
     @inlinable
     var messageDigest: ArraySlice<UInt8>? {

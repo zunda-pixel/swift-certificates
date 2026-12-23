@@ -13,11 +13,17 @@
 //===----------------------------------------------------------------------===//
 
 import SwiftASN1
+#if SwiftCrypto
 import Crypto
+#else
+import _PureSwiftCrypto
+#endif
+#if SwiftCrypto
 #if canImport(FoundationEssentials)
 import struct FoundationEssentials.Data
 #else
 import struct Foundation.Data
+#endif
 #endif
 
 /// Identifies a certificate by its public key.
@@ -110,7 +116,12 @@ extension SubjectKeyIdentifier {
         // The keyIdentifier is composed of the 160-bit SHA-1 hash of the
         // value of the BIT STRING subjectPublicKey (excluding the tag,
         // length, and number of unused bits).
+        #if SwiftCrypto
         let hash = Insecure.SHA1.hash(data: publicKey.subjectPublicKeyInfoBytes)
         self.init(keyIdentifier: .init(hash))
+        #else
+        let hash = DigestAlgorithm.insecureSHA1.hash(publicKey.subjectPublicKeyInfoBytes)
+        self.init(keyIdentifier: hash[...])
+        #endif
     }
 }

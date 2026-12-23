@@ -12,6 +12,8 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
+
 import SwiftASN1
 
 /// An OCSPResponseData is defined as:
@@ -101,3 +103,4 @@ struct OCSPResponseData: DERImplicitlyTaggable, Hashable {
         }
     }
 }
+#endif

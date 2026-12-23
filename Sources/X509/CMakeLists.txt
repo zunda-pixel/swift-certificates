@@ -61,6 +61,7 @@ add_library(X509
   "Extension.swift"
   "Extensions.swift"
   "ExtensionsBuilder.swift"
+  "FoundationFree.swift"
   "GeneralName.swift"
   "Lock.swift"
   "LockedValueBox.swift"
@@ -122,6 +123,8 @@ add_library(X509
   "X509BaseTypes/Validity.swift"
 )
 
+# The CMake build always uses swift-crypto. Without this, the sources build the subset for Embedded Swift.
+target_compile_definitions(X509 PRIVATE SwiftCrypto)
 target_link_libraries(X509 PUBLIC
   $<$<NOT:$<PLATFORM_ID:Darwin>>:dispatch>
   $<$<NOT:$<PLATFORM_ID:Darwin>>:Foundation>

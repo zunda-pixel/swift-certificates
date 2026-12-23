@@ -12,6 +12,8 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
+
 /// Provides locked access to `Value`.
 ///
 /// - Note: ``LockedValueBox`` has reference semantics and holds the `Value`
@@ -80,3 +82,4 @@ struct LockedValueBox<Value> {
 }
 
 extension LockedValueBox: @unchecked Sendable where Value: Sendable {}
+#endif

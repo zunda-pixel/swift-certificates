@@ -532,7 +532,7 @@ extension VerificationDiagnostic.IssuerIsAlreadyInTheChain: CustomStringConverti
 extension VerificationDiagnostic.LoadingTrustRootsFailed: CustomStringConvertible {
     var description: String {
         """
-        Loading system trust roots has failed: \(String(reflecting: self.error))
+        Loading system trust roots has failed: \(String(reflectingError: self.error))
         """
     }
 }
@@ -734,7 +734,7 @@ extension VerificationDiagnostic.LoadingTrustRootsFailed {
     var multilineDescription: String {
         """
         Loading system trust roots has failed: 
-        \(String(reflecting: self.error))
+        \(String(reflectingError: self.error))
         """
     }
 }

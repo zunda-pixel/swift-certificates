@@ -12,6 +12,8 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
+
 import SwiftASN1
 import Crypto
 #if canImport(FoundationEssentials)
@@ -208,3 +210,4 @@ extension MLDSAPrivateKeyImplementation {
         return PEMDocument(type: "PRIVATE KEY", derBytes: serializer.serializedBytes)
     }
 }
+#endif

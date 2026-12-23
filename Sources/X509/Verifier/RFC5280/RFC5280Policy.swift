@@ -11,10 +11,12 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 //===----------------------------------------------------------------------===//
+#if SwiftCrypto
 #if canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
+#endif
 #endif
 import SwiftASN1
 
@@ -64,6 +66,7 @@ public struct RFC5280Policy: VerifierPolicy, Sendable {
         self.nameConstraintsPolicy = NameConstraintsPolicy()
     }
 
+    #if SwiftCrypto
     @inlinable
     @available(
         *,
@@ -117,6 +120,20 @@ public struct RFC5280Policy: VerifierPolicy, Sendable {
     @inlinable
     @_spi(FixedExpiryValidationTime)
     public init(fixedExpiryValidationTime: Date) {
+        self.init(expiryPolicy: ExpiryPolicy(fixedValidationTime: fixedExpiryValidationTime))
+    }
+    #endif
+
+    /// Creates an instance with a time to validate certificate expiry against, for code that does not use Foundation.
+    ///
+    /// - Parameter fixedExpiryValidationTime: The time to compare against when determining if the certificates in the
+    ///   chain have expired. Without Foundation there is no clock, so pass the current time, taken right before
+    ///   validation.
+    ///
+    /// - Warning: With Foundation, most users should use ``init()``: the expiry of the certificates will be validated
+    ///   against the current time (evaluated at the point of validation) when using that initializer.
+    @inlinable
+    public init(fixedExpiryValidationTime: GeneralizedTime) {
         self.init(expiryPolicy: ExpiryPolicy(fixedValidationTime: fixedExpiryValidationTime))
     }
 

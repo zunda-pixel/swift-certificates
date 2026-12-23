@@ -12,6 +12,8 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
+
 import SwiftASN1
 
 /// ``OCSPSignature`` is defined in ASN.1 as:
@@ -62,3 +64,4 @@ struct OCSPSignature: DERImplicitlyTaggable, Hashable {
         }
     }
 }
+#endif

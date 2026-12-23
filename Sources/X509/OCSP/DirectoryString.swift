@@ -12,6 +12,8 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
+
 import SwiftASN1
 /// A DirectoryString is defined as:
 ///
@@ -68,3 +70,4 @@ enum DirectoryString: DERParseable, DERSerializable, Hashable, Sendable {
         }
     }
 }
+#endif

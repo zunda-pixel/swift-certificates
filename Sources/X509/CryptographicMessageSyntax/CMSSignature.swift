@@ -13,10 +13,12 @@
 //===----------------------------------------------------------------------===//
 
 import SwiftASN1
+#if SwiftCrypto
 #if canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
+#endif
 #endif
 
 /// A representation of a CMS signature over some data.
@@ -36,7 +38,14 @@ public struct CMSSignature: Sendable, Hashable {
         get throws {
             try self.base.signerInfos.compactMap { signerInfo in
                 try self.base.certificates?.certificate(signerInfo: signerInfo).map {
+                    #if SwiftCrypto
                     Signer(certificate: $0, signingTime: try signerInfo.signedAttrs?.signingTime)
+                    #else
+                    Signer(
+                        certificate: $0,
+                        signingGeneralizedTime: try signerInfo.signedAttrs?.signingGeneralizedTime
+                    )
+                    #endif
                 }
             }
         }
@@ -94,12 +103,29 @@ extension CMSSignature {
     public struct Signer: Sendable, Hashable {
         public let certificate: Certificate
 
+        #if SwiftCrypto
         public let signingTime: Date?
+
+        /// The signing time, for code that does not use Foundation.
+        @inlinable
+        public var signingGeneralizedTime: GeneralizedTime? {
+            self.signingTime.map { GeneralizedTime($0) }
+        }
 
         @inlinable
         init(certificate: Certificate, signingTime: Date? = nil) {
             self.certificate = certificate
             self.signingTime = signingTime
         }
+        #else
+        /// The signing time.
+        public let signingGeneralizedTime: GeneralizedTime?
+
+        @inlinable
+        init(certificate: Certificate, signingGeneralizedTime: GeneralizedTime? = nil) {
+            self.certificate = certificate
+            self.signingGeneralizedTime = signingGeneralizedTime
+        }
+        #endif
     }
 }

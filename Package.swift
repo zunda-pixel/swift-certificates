@@ -24,14 +24,26 @@ let package = Package(
             targets: ["X509"]
         )
     ],
+    traits: [
+        .trait(
+            name: "SwiftCrypto",
+            description: """
+                Uses swift-crypto and Foundation. Without this trait, the package builds for Embedded Swift: it \
+                reads certificates and verifies chains and CMS signatures with its own implementation of \
+                signature verification, and cannot sign.
+                """
+        ),
+        .default(enabledTraits: ["SwiftCrypto"]),
+    ],
     targets: [
         .target(
             name: "X509",
             dependencies: [
                 "_CertificateInternals",
+                "_PureSwiftCrypto",
                 .product(name: "SwiftASN1", package: "swift-asn1"),
-                .product(name: "Crypto", package: "swift-crypto"),
-                .product(name: "CryptoExtras", package: "swift-crypto"),
+                .product(name: "Crypto", package: "swift-crypto", condition: .when(traits: ["SwiftCrypto"])),
+                .product(name: "CryptoExtras", package: "swift-crypto", condition: .when(traits: ["SwiftCrypto"])),
             ],
             exclude: [
                 "CMakeLists.txt"
@@ -62,6 +74,20 @@ let package = Package(
                 "CMakeLists.txt"
             ]
         ),
+        .target(
+            name: "_PureSwiftCrypto"
+        ),
+        .testTarget(
+            name: "PureSwiftCryptoTests",
+            dependencies: [
+                "_PureSwiftCrypto",
+                .product(name: "Crypto", package: "swift-crypto"),
+                .product(name: "CryptoExtras", package: "swift-crypto"),
+            ],
+            resources: [
+                .copy("Wycheproof Vectors/")
+            ]
+        ),
         .testTarget(
             name: "CertificateInternalsTests",
             dependencies: [
@@ -77,7 +103,10 @@ let package = Package(
 if ProcessInfo.processInfo.environment["SWIFTCI_USE_LOCAL_DEPS"] == nil {
     package.dependencies += [
         .package(url: "https://github.com/apple/swift-crypto.git", "4.0.0"..<"6.0.0"),
-        .package(url: "https://github.com/apple/swift-asn1.git", from: "1.1.0"),
+        .package(
+            url: "https://github.com/zunda-pixel/swift-asn1.git",
+            revision: "c0e01cbbbec1eaa5266e9e1f846c3cd0d73e4270"
+        ),
     ]
 } else {
     package.dependencies += [

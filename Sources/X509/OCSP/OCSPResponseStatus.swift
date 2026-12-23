@@ -12,6 +12,8 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
+
 import SwiftASN1
 
 /// A OCSPResponseStatus is defined as:
@@ -90,3 +92,4 @@ extension OCSPResponseStatus: CustomStringConvertible {
         }
     }
 }
+#endif

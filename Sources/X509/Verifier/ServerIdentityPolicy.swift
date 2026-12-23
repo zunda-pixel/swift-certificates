@@ -12,6 +12,8 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
+
 #if canImport(FoundationEssentials)
 import FoundationEssentials
 #else
@@ -529,3 +531,4 @@ extension AnalysedCertificateHostname {
         case singleName(BaseNameType.SubSequence)
     }
 }
+#endif

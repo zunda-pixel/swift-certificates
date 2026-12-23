@@ -13,14 +13,21 @@
 //===----------------------------------------------------------------------===//
 
 import SwiftASN1
+#if SwiftCrypto
 @preconcurrency import Crypto
 import CryptoExtras
+#else
+import _PureSwiftCrypto
+#endif
+#if SwiftCrypto
 #if canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
 #endif
+#endif
 
+#if SwiftCrypto
 @available(macOS 10.15, iOS 13, watchOS 6, tvOS 13, macCatalyst 13, visionOS 1.0, *)
 extension Certificate {
     /// A public key for use with a certificate.
@@ -456,6 +463,211 @@ extension MLDSA87.PublicKey {
     }
 }
 
+#else
+extension Certificate {
+    /// A public key for use with a certificate.
+    ///
+    /// Without the trait `SwiftCrypto`, this type holds the bytes of the key. Decode it from the network.
+    /// Signatures of ECDSA keys on the curves P-256, P-384 and P-521 and of RSA keys can be verified.
+    /// Ed25519 and ML-DSA keys can be read, but no signature of theirs is valid.
+    public struct PublicKey {
+        @usableFromInline
+        var backing: BackingPublicKey
+
+        @inlinable
+        internal init(spki: SubjectPublicKeyInfo) throws {
+            switch spki.algorithmIdentifier {
+            case .p256PublicKey:
+                self.backing = .ecdsa(try Self.ecdsaKey(.p256, spki))
+            case .p384PublicKey:
+                self.backing = .ecdsa(try Self.ecdsaKey(.p384, spki))
+            case .p521PublicKey:
+                self.backing = .ecdsa(try Self.ecdsaKey(.p521, spki))
+            case .rsaKey:
+                let numbers = try RSAPKCS1PublicKey(derEncoded: spki.key.bytes)
+                guard let key = RSAPublicKey(modulus: numbers.modulus, publicExponent: numbers.publicExponent) else {
+                    throw CertificateError.unsupportedPublicKeyAlgorithm(
+                        reason: "RSA key with a modulus or a public exponent that is outside the supported range"
+                    )
+                }
+                self.backing = .rsa(key, pkcs1DERRepresentation: Array(spki.key.bytes))
+            case .ed25519:
+                self.backing = try Self.unverifiableKey(spki, byteCount: 32)
+            case .mldsa65:
+                self.backing = try Self.unverifiableKey(spki, byteCount: 1952)
+            case .mldsa87:
+                self.backing = try Self.unverifiableKey(spki, byteCount: 2592)
+            default:
+                throw CertificateError.unsupportedPublicKeyAlgorithm(reason: "\(spki.algorithmIdentifier)")
+            }
+        }
+
+        @inlinable
+        static func ecdsaKey(_ curve: EllipticCurve, _ spki: SubjectPublicKeyInfo) throws -> ECDSAPublicKey {
+            guard let key = ECDSAPublicKey(curve: curve, x963Representation: spki.key.bytes) else {
+                throw CertificateError.unsupportedPublicKeyAlgorithm(
+                    reason: "\(spki.algorithmIdentifier) key that is not an uncompressed point on the curve"
+                )
+            }
+            return key
+        }
+
+        @inlinable
+        static func unverifiableKey(_ spki: SubjectPublicKeyInfo, byteCount: Int) throws -> BackingPublicKey {
+            guard spki.key.bytes.count == byteCount else {
+                throw CertificateError.unsupportedPublicKeyAlgorithm(
+                    reason: "\(spki.algorithmIdentifier) key of \(spki.key.bytes.count) bytes"
+                )
+            }
+            return .unverifiable(spki.algorithmIdentifier, rawRepresentation: Array(spki.key.bytes))
+        }
+    }
+}
+
+extension Certificate.PublicKey {
+    /// Confirms that `signature` is a valid signature for `certificate`, created by the
+    /// private key associated with this public key.
+    ///
+    /// This function abstracts over the need to unwrap both the signature and public key to
+    /// confirm they're of matching type before we validate the signature.
+    ///
+    /// - Parameters:
+    ///   - signature: The signature to validate against `certificate`.
+    ///   - certificate: The `certificate` to validate against `signature`.
+    /// - Returns: Whether the signature was produced by signing `certificate` with the private key corresponding to this public key.
+    @inlinable
+    public func isValidSignature(_ signature: Certificate.Signature, for certificate: Certificate) -> Bool {
+        return self.isValidSignature(
+            signature,
+            for: certificate.tbsCertificateBytes,
+            signatureAlgorithm: certificate.signatureAlgorithm
+        )
+    }
+
+    @inlinable
+    internal func isValidSignature<Bytes: DataProtocol>(
+        _ signature: Certificate.Signature,
+        for bytes: Bytes,
+        signatureAlgorithm: Certificate.SignatureAlgorithm
+    ) -> Bool {
+        switch self.backing {
+        case .ecdsa(let key):
+            return key.isValidSignature(signature, for: bytes, signatureAlgorithm: signatureAlgorithm)
+        case .rsa(let key, _):
+            return key.isValidSignature(signature, for: bytes, signatureAlgorithm: signatureAlgorithm)
+        case .unverifiable:
+            return false
+        }
+    }
+
+    /// Confirms that `signature` is a valid signature for `bytes`, created by the
+    /// private key associated with this public key.
+    ///
+    /// This function accepts raw signature bytes (such as those from a TLS handshake)
+    /// and validates them directly against the data.
+    ///
+    /// - Parameters:
+    ///   - signature: The raw signature bytes to validate.
+    ///   - bytes: The data that was signed.
+    ///   - signatureAlgorithm: The algorithm used to create the signature.
+    /// - Returns: Whether the signature was produced by signing `bytes` with the private key corresponding to this public key.
+    @inlinable
+    public func isValidSignature<SignatureBytes: Collection<UInt8>, Bytes: Collection<UInt8>>(
+        _ signature: SignatureBytes,
+        for bytes: Bytes,
+        signatureAlgorithm: Certificate.SignatureAlgorithm
+    ) -> Bool {
+        switch self.backing {
+        case .ecdsa(let key):
+            return key.isValidSignature(signature, for: bytes, signatureAlgorithm: signatureAlgorithm)
+        case .rsa(let key, _):
+            return key.isValidSignature(signature, for: bytes, signatureAlgorithm: signatureAlgorithm)
+        case .unverifiable:
+            return false
+        }
+    }
+}
+
+extension Certificate.PublicKey: Hashable {}
+
+extension Certificate.PublicKey: Sendable {}
+
+extension Certificate.PublicKey: CustomStringConvertible {
+    public var description: String {
+        switch self.backing {
+        case .ecdsa(let key):
+            switch key.curve {
+            case .p256:
+                return "P256.PublicKey"
+            case .p384:
+                return "P384.PublicKey"
+            case .p521:
+                return "P521.PublicKey"
+            }
+        case .rsa(let key, _):
+            return "RSA\(key.keySizeInBits).PublicKey"
+        case .unverifiable(let algorithmIdentifier, _):
+            switch algorithmIdentifier {
+            case .ed25519:
+                return "Ed25519.PublicKey"
+            case .mldsa65:
+                return "MLDSA65.PublicKey"
+            default:
+                return "MLDSA87.PublicKey"
+            }
+        }
+    }
+}
+
+extension Certificate.PublicKey {
+    @usableFromInline
+    enum BackingPublicKey: Hashable, Sendable {
+        case ecdsa(ECDSAPublicKey)
+
+        /// The DER bytes stay with the key so that it serializes to the bytes it was read from.
+        case rsa(RSAPublicKey, pkcs1DERRepresentation: [UInt8])
+
+        /// A key of an algorithm whose signatures this build cannot verify.
+        case unverifiable(AlgorithmIdentifier, rawRepresentation: [UInt8])
+    }
+}
+
+extension SubjectPublicKeyInfo {
+    @inlinable
+    init(_ publicKey: Certificate.PublicKey) {
+        switch publicKey.backing {
+        case .ecdsa(let key):
+            switch key.curve {
+            case .p256:
+                self.algorithmIdentifier = .p256PublicKey
+            case .p384:
+                self.algorithmIdentifier = .p384PublicKey
+            case .p521:
+                self.algorithmIdentifier = .p521PublicKey
+            }
+            self.key = .init(bytes: key.x963Representation[...])
+        case .rsa(_, let pkcs1DERRepresentation):
+            self.algorithmIdentifier = .rsaKey
+            self.key = .init(bytes: pkcs1DERRepresentation[...])
+        case .unverifiable(let algorithmIdentifier, let rawRepresentation):
+            self.algorithmIdentifier = algorithmIdentifier
+            self.key = .init(bytes: rawRepresentation[...])
+        }
+    }
+}
+
+extension Certificate.PublicKey {
+    /// The byte array of the public key used in the certificate.
+    ///
+    /// The `subjectPublicKeyInfoBytes` property represents the public key in its canonical form that is determined by the key's algorithm and common representation.
+    @inlinable
+    public var subjectPublicKeyInfoBytes: ArraySlice<UInt8> {
+        SubjectPublicKeyInfo(self).key.bytes
+    }
+}
+
+#endif
+#if SwiftCrypto
 @available(macOS 10.15, iOS 13, watchOS 6, tvOS 13, macCatalyst 13, visionOS 1.0, *)
 extension Certificate.PublicKey: PEMParseable, PEMSerializable {
     @inlinable
@@ -463,6 +675,7 @@ extension Certificate.PublicKey: PEMParseable, PEMSerializable {
         return "PUBLIC KEY"
     }
 }
+#endif
 
 @available(macOS 10.15, iOS 13, watchOS 6, tvOS 13, macCatalyst 13, visionOS 1.0, *)
 extension Certificate.PublicKey: DERImplicitlyTaggable {

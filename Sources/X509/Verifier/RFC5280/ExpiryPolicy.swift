@@ -12,10 +12,12 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
 #if canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
+#endif
 #endif
 import SwiftASN1
 
@@ -29,12 +31,14 @@ struct ExpiryPolicy: VerifierPolicy, Sendable {
     @usableFromInline
     let fixedValidationTime: GeneralizedTime?
 
+    #if SwiftCrypto
     /// Creates an instance that will use the the current time (evaluated *at the point of validation*) to verify
     /// whether the certificates in the chain have not expired
     @inlinable
     init() {
         self.fixedValidationTime = nil
     }
+    #endif
 
     /// Creates an instance with a *fixed* expiry validation time.
     ///
@@ -46,15 +50,30 @@ struct ExpiryPolicy: VerifierPolicy, Sendable {
     ///   predetermined time *either* in the past or future). Most users should use ``init()``: the expiry of the
     ///   certificates will be validated against the current time (evaluated at the point of validation) when using that
     ///   initializer.
+    #if SwiftCrypto
     @inlinable
     init(fixedValidationTime: Date) {
         self.fixedValidationTime = GeneralizedTime(fixedValidationTime)
     }
+    #endif
+
+    /// Creates an instance with a *fixed* expiry validation time, for code that does not use Foundation.
+    @inlinable
+    init(fixedValidationTime: GeneralizedTime) {
+        self.fixedValidationTime = fixedValidationTime
+    }
 
     @inlinable
     func chainMeetsPolicyRequirements(chain: UnverifiedCertificateChain) -> PolicyEvaluationResult {
+        #if SwiftCrypto
         // Obtain the current time if self.fixedValidationTime is nil.
         let validationTime = self.fixedValidationTime ?? GeneralizedTime(Date())
+        #else
+        // Without Foundation there is no clock, so every initializer sets the time.
+        guard let validationTime = self.fixedValidationTime else {
+            return .failsToMeetPolicy(reason: "RFC5280Policy: no time to validate expiry against")
+        }
+        #endif
 
         // This is an easy check: confirm all the certs are valid.
         //

@@ -13,12 +13,18 @@
 //===----------------------------------------------------------------------===//
 
 import SwiftASN1
+#if SwiftCrypto
 import Crypto
 import CryptoExtras
+#else
+import _PureSwiftCrypto
+#endif
+#if SwiftCrypto
 #if canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
+#endif
 #endif
 
 @available(macOS 10.15, iOS 13, watchOS 6, tvOS 13, macCatalyst 13, visionOS 1.0, *)
@@ -53,7 +59,7 @@ extension Certificate {
                 let signature = try ECDSASignature(derEncoded: Self.octetAlignedBytes(signatureBytes))
                 self.backing = .ecdsa(signature)
             case .sha1WithRSAEncryption, .sha256WithRSAEncryption, .sha384WithRSAEncryption, .sha512WithRSAEncryption:
-                let signature = _RSA.Signing.RSASignature(rawRepresentation: try Self.octetAlignedBytes(signatureBytes))
+                let signature = RSASignatureBacking(rawRepresentation: try Self.octetAlignedBytes(signatureBytes))
                 self.backing = .rsa(signature)
             case .ed25519:
                 let signature = Data(try Self.octetAlignedBytes(signatureBytes))
@@ -103,12 +109,29 @@ extension Certificate.Signature: CustomStringConvertible {
     }
 }
 
+#if SwiftCrypto
+@usableFromInline
+@available(macOS 10.15, iOS 13, watchOS 6, tvOS 13, macCatalyst 13, visionOS 1.0, *)
+typealias RSASignatureBacking = CryptoExtras._RSA.Signing.RSASignature
+#else
+@usableFromInline
+struct RSASignatureBacking: Hashable, Sendable {
+    @usableFromInline
+    var rawRepresentation: [UInt8]
+
+    @inlinable
+    init<Bytes: DataProtocol>(rawRepresentation: Bytes) {
+        self.rawRepresentation = Array(rawRepresentation)
+    }
+}
+#endif
+
 @available(macOS 10.15, iOS 13, watchOS 6, tvOS 13, macCatalyst 13, visionOS 1.0, *)
 extension Certificate.Signature {
     @usableFromInline
     enum BackingSignature: Hashable, Sendable {
         case ecdsa(ECDSASignature)
-        case rsa(CryptoExtras._RSA.Signing.RSASignature)
+        case rsa(RSASignatureBacking)
         case ed25519(Data)
         case mldsa(Data)
 
@@ -195,6 +218,7 @@ extension ASN1OctetString {
     }
 }
 
+#if SwiftCrypto
 // MARK: Public key operations
 
 @available(macOS 10.15, iOS 13, watchOS 6, tvOS 13, macCatalyst 13, visionOS 1.0, *)
@@ -594,3 +618,123 @@ extension Curve25519.Signing.PrivateKey {
         return Certificate.Signature(backing: .ed25519(.init(signature)))
     }
 }
+#else
+extension Certificate.SignatureAlgorithm {
+    /// The hash function of an ECDSA signature algorithm.
+    @inlinable
+    var ecdsaDigestAlgorithm: DigestAlgorithm? {
+        switch self {
+        case .ecdsaWithSHA256:
+            return .sha256
+        case .ecdsaWithSHA384:
+            return .sha384
+        case .ecdsaWithSHA512:
+            return .sha512
+        default:
+            return nil
+        }
+    }
+
+    /// The hash function of an RSA signature algorithm with the padding of PKCS #1 version 1.5.
+    /// RSA PSS is not supported, as it's not deployed in the WebPKI.
+    @inlinable
+    var rsaDigestAlgorithm: DigestAlgorithm? {
+        switch self {
+        case .sha1WithRSAEncryption:
+            return .insecureSHA1
+        case .sha256WithRSAEncryption:
+            return .sha256
+        case .sha384WithRSAEncryption:
+            return .sha384
+        case .sha512WithRSAEncryption:
+            return .sha512
+        default:
+            return nil
+        }
+    }
+}
+
+extension ECDSAPublicKey {
+    @inlinable
+    internal func isValidSignature<Bytes: DataProtocol>(
+        _ signature: Certificate.Signature,
+        for bytes: Bytes,
+        signatureAlgorithm: Certificate.SignatureAlgorithm
+    ) -> Bool {
+        guard case .ecdsa(let innerSignature) = signature.backing else {
+            // Signature mismatch
+            return false
+        }
+
+        return self.isValidSignature(innerSignature, for: bytes, signatureAlgorithm: signatureAlgorithm)
+    }
+
+    @inlinable
+    internal func isValidSignature<SignatureBytes: DataProtocol, Bytes: DataProtocol>(
+        _ signature: SignatureBytes,
+        for bytes: Bytes,
+        signatureAlgorithm: Certificate.SignatureAlgorithm
+    ) -> Bool {
+        guard let innerSignature = try? ECDSASignature(derEncoded: Array(signature)) else {
+            return false
+        }
+
+        return self.isValidSignature(innerSignature, for: bytes, signatureAlgorithm: signatureAlgorithm)
+    }
+
+    @inlinable
+    internal func isValidSignature<Bytes: DataProtocol>(
+        _ signature: ECDSASignature,
+        for bytes: Bytes,
+        signatureAlgorithm: Certificate.SignatureAlgorithm
+    ) -> Bool {
+        guard let digestAlgorithm = signatureAlgorithm.ecdsaDigestAlgorithm else {
+            return false
+        }
+
+        // The key rejects numbers that are wider than a coordinate.
+        return self.isValidSignature(
+            r: signature.r,
+            s: signature.s,
+            digest: digestAlgorithm.hash(ArraySlice(bytes))[...]
+        )
+    }
+}
+
+extension RSAPublicKey {
+    @inlinable
+    internal func isValidSignature<Bytes: DataProtocol>(
+        _ signature: Certificate.Signature,
+        for bytes: Bytes,
+        signatureAlgorithm: Certificate.SignatureAlgorithm
+    ) -> Bool {
+        guard case .rsa(let innerSignature) = signature.backing else {
+            // Signature mismatch
+            return false
+        }
+
+        return self.isValidSignature(
+            innerSignature.rawRepresentation,
+            for: bytes,
+            signatureAlgorithm: signatureAlgorithm
+        )
+    }
+
+    @inlinable
+    internal func isValidSignature<SignatureBytes: DataProtocol, Bytes: DataProtocol>(
+        _ signature: SignatureBytes,
+        for bytes: Bytes,
+        signatureAlgorithm: Certificate.SignatureAlgorithm
+    ) -> Bool {
+        guard let digestAlgorithm = signatureAlgorithm.rsaDigestAlgorithm else {
+            return false
+        }
+
+        return self.isValidPKCS1v15Signature(
+            ArraySlice(signature),
+            digest: digestAlgorithm.hash(ArraySlice(bytes))[...],
+            digestAlgorithm: digestAlgorithm
+        )
+    }
+}
+#endif

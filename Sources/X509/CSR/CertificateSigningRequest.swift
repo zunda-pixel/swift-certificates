@@ -12,10 +12,12 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if SwiftCrypto
 #if canImport(FoundationEssentials)
 import FoundationEssentials
 #else
 import Foundation
+#endif
 #endif
 import SwiftASN1
 
@@ -114,6 +116,7 @@ public struct CertificateSigningRequest {
         self.signatureBytes = try DER.Serializer.serialized(element: ASN1BitString(self.signature))[...]
     }
 
+    #if SwiftCrypto
     /// Creates a CSR for a specific private key.
     ///
     /// This API can be used to construct a certificate signing request that can be passed to a certificate
@@ -217,6 +220,7 @@ public struct CertificateSigningRequest {
             signatureAlgorithm: privateKey.defaultSignatureAlgorithm
         )
     }
+    #endif
 
     @inlinable
     internal init(
@@ -294,6 +298,7 @@ extension CertificateSigningRequest: DERImplicitlyTaggable {
     }
 }
 
+#if SwiftCrypto
 @available(macOS 10.15, iOS 13, watchOS 6, tvOS 13, macCatalyst 13, visionOS 1.0, *)
 extension CertificateSigningRequest: PEMRepresentable {
     @inlinable
@@ -301,3 +306,4 @@ extension CertificateSigningRequest: PEMRepresentable {
         "CERTIFICATE REQUEST"
     }
 }
+#endif
