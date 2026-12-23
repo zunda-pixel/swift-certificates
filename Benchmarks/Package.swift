@@ -24,7 +24,11 @@ let package = Package(
         .package(path: "../"),
         .package(url: "https://github.com/ordo-one/benchmark.git", from: "1.11.1"),
         .package(url: "https://github.com/apple/swift-crypto.git", "4.0.0"..<"6.0.0"),
-        .package(url: "https://github.com/apple/swift-asn1.git", from: "1.0.0"),
+        // The same fork as the root package, because one graph holds one swift-asn1.
+        .package(
+            url: "https://github.com/zunda-pixel/swift-asn1.git",
+            revision: "c0e01cbbbec1eaa5266e9e1f846c3cd0d73e4270"
+        ),
     ],
     targets: [
         .executableTarget(
